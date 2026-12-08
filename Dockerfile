@@ -1,25 +1,25 @@
-# Build the Frontend
-FROM oven/bun:1-alpine as frontend-builder
-
-COPY ./Frontend /app
+# Build the frontend
+FROM oven/bun:1-alpine AS frontend-builder
 
 WORKDIR /app
 
-RUN bun install
+COPY Frontend/package.json Frontend/bun.lock ./
+RUN bun install --frozen-lockfile
 
+COPY Frontend/ ./
 RUN bun run build
 
-# Build the Backend
-FROM oven/bun:1-alpine
 
-COPY ./Backend /app
+# Build the backend image
+FROM oven/bun:1-alpine AS runtime
 
 WORKDIR /app
 
-RUN bun install
+COPY Backend/package.json Backend/bun.lock ./
+RUN bun install --frozen-lockfile --production
 
-COPY --from=frontend-builder /app/dist /app/public
+COPY Backend/ ./
+COPY --from=frontend-builder /app/dist ./public
 
+EXPOSE 3000
 CMD ["bun", "server.js"]
-
-
